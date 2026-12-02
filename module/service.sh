@@ -42,13 +42,14 @@ if [ -f "$MODDIR/sepolicy.rule" ]; then
 fi
 
 # 3) maintain exactly one mosey_server instance. The service lock serializes this stage.
+# Always start a fresh HAL: a surviving instance can keep running with a dead radio task,
+# in which case wonder0 never comes back until the process is replaced.
+pkill -x mosey_server 2>/dev/null
+sleep 1
+log "starting mosey_server"
+nsenter -t 1 -m -- /system/bin/sh -c 'setenforce 0; (runcon u:r:mosey_server:s0 /vendor/bin/mosey_server >/data/adb/mosey_server.log 2>&1 &); sleep 1; setenforce 1'
+sleep 2
 NPID=$(pidof mosey_server)
-if [ -z "$NPID" ]; then
-  log "starting mosey_server"
-  nsenter -t 1 -m -- /system/bin/sh -c 'setenforce 0; (runcon u:r:mosey_server:s0 /vendor/bin/mosey_server >/data/adb/mosey_server.log 2>&1 &); sleep 1; setenforce 1'
-  sleep 2
-  NPID=$(pidof mosey_server)
-fi
 if [ -n "$NPID" ]; then log "mosey_server pid=$NPID"; else log "mosey_server FAILED"; fi
 
 # 4) S互传 must be the system (global) build, not the Galaxy Store CN update
