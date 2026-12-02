@@ -95,8 +95,11 @@ fi
 
 # 7) keep next unrooted boot clean: drop the ShareLive parse cache for the mounted (HK) APK
 rm -f /data/system/package_cache/*/ShareLive-* 2>/dev/null
-( sleep 120; rm -f /data/system/package_cache/*/ShareLive-* 2>/dev/null ) >/dev/null 2>&1 9>&- &
-( sleep 600; rm -f /data/system/package_cache/*/ShareLive-* 2>/dev/null ) >/dev/null 2>&1 9>&- &
+# ...and keep it empty for the whole rooted session. If the HK entry survives until an unrooted
+# boot, PMS reuses it for the stock APK and S互传 crashes (Failed to parse XML configuration).
+( while true; do rm -f /data/system/package_cache/*/ShareLive-* 2>/dev/null; sleep 30; done ) >/dev/null 2>&1 9>&- &
+
+
 # Play can re-update MoseyApp after boot; re-check later
 ( sleep 120; revert_system_update com.google.android.mosey '^package:/system_ext' >/dev/null 2>&1 ) >/dev/null 2>&1 9>&- &
 ( sleep 600; revert_system_update com.google.android.mosey '^package:/system_ext' >/dev/null 2>&1 ) >/dev/null 2>&1 9>&- &
