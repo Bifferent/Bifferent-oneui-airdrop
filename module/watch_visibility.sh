@@ -24,6 +24,10 @@ V0=$(sed -n 's/.*name="device_visibility_type" value="\([0-9]*\)".*/\1/p' "$PREF
 MTIME=$(stat -c %Y "$PREF" 2>/dev/null)
 
 while true; do
+  # backstop for the cache loop in service.sh: keep the ShareLive parse cache empty so an
+  # unrooted boot re-parses the stock APK instead of crashing on the HK entry.
+  rm -f /data/system/package_cache/*/ShareLive-* 2>/dev/null
+
   if ! pidof com.samsung.android.app.sharelive >/dev/null 2>&1; then
     # app not running: nothing can change the visibility setting
     sleep 30
