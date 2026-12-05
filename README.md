@@ -167,7 +167,7 @@ module/
 device_visibility_type: 1=您的设备 2=联系人 3=任何人
 ```
 
-检测到切回 **3（任何人）** 后等 3 秒自动执行 `action.sh`（重启 HAL + MoseyApp + S互传），20 秒冷却。watcher 触发的重启是**静默**的（`NO_OPEN=1`），不会把 S互传 拉到前台；你自己点开即可。
+检测到切回 **3（任何人）** 后等 3 秒检查 `resumeProtocolX` 是否失败：失败则写一条明确的处理提示（**只记录，不重启进程** —— v1.13 起已确认 force-stop S互传 会销毁 `suspendGuard`，自动重启只会更糟）。恢复手段仍是 UI 里切一次 联系人 → 任何人。
 
 也可以在 KernelSU 管理器点模块的 **action** 按钮手动触发。
 

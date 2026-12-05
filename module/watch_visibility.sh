@@ -18,6 +18,7 @@ log "visibility watcher started (foreground-gated) pid=$$"
 
 LAST=""
 LAST_ACTION=0
+CACHE_TICK=0
 # initial state: remember the current value so the first real switch to 3 triggers
 V0=$(sed -n 's/.*name="device_visibility_type" value="\([0-9]*\)".*/\1/p' "$PREF" 2>/dev/null | tail -1)
 [ -n "$V0" ] && LAST="$V0"
@@ -26,7 +27,12 @@ MTIME=$(stat -c %Y "$PREF" 2>/dev/null)
 while true; do
   # backstop for the cache loop in service.sh: keep the ShareLive parse cache empty so an
   # unrooted boot re-parses the stock APK instead of crashing on the HK entry.
-  rm -f /data/system/package_cache/*/ShareLive-* 2>/dev/null
+  # Throttled: service.sh already does this every 30s. Doing it every 3s only forces PMS
+  # to re-parse the 39MB APK over and over while S互传 is on screen.
+  CACHE_TICK=$((CACHE_TICK + 1))
+  if [ $((CACHE_TICK % 20)) -eq 1 ]; then
+    rm -f /data/system/package_cache/*/ShareLive-* 2>/dev/null
+  fi
 
   if ! pidof com.samsung.android.app.sharelive >/dev/null 2>&1; then
     # app not running: nothing can change the visibility setting
@@ -44,11 +50,12 @@ while true; do
   V=$(sed -n 's/.*name="device_visibility_type" value="\([0-9]*\)".*/\1/p' "$PREF" 2>/dev/null | tail -1)
   NOW=$(date +%s)
   if [ -n "$V" ] && [ "$V" != "$LAST" ]; then
-    if [ "$V" = "3" ] && [ -n "$LAST" ] && [ $((NOW - LAST_ACTION)) -gt 20 ]; then
+    if [ "$V" = "3" ] && [ $((NOW - LAST_ACTION)) -gt 20 ]; then
       sleep 2
       # only restart when ProtocolX actually failed to resume; avoids closing the app
       # when the guard is intact (the common short-absence case)
-      if logcat -d -t 300 2>/dev/null | grep -q "cannot resume"; then
+      # -t 300 on the main buffer gets flushed by transfer logs; filter the tag first.
+      if logcat -d -b all 2>/dev/null | grep -E 'resumeProtocolX|suspendGuard' | tail -n 50 | grep -q 'cannot resume'; then
         # Do NOT restart the app here: the suspendGuard lives in the current process.
         # Force-stopping destroys it and makes the next resume fail again. The reliable
         # recovery is a user-level toggle: 联系人 -> 任何人 (suspend + resume in one process).

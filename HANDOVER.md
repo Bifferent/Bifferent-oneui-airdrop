@@ -18,7 +18,7 @@
 
 | 项目 | 值 |
 |---|---|
-| 模块版本 | v1.14 / versionCode 15 |
+| 模块版本 | v1.15 / versionCode 16 |
 | 设备路径 | `/data/adb/modules/mosey_airdrop_s9280` |
 | 测试机型 | SM-S9280，OneUI 8.5，CHC `S9280ZCS6DZH3` |
 | 对照固件 | 港版 OZS `S9280ZHS6DZH3` |
@@ -181,6 +181,7 @@ S互传 ShareLive（港版 sepGlobal）
 | v1.12 | Root 期间常驻清 ShareLive 缓存 |
 | v1.13 | **每次强制重启 HAL**；action 不再强杀 S互传 |
 | v1.14 | watcher 增加缓存兜底清理 |
+| **v1.15** | **修掉三处静默失败**：① 旧的 `busybox flock -n FILE sh $0` 把锁 fd 继承给 mosey_server/watcher/常驻循环，锁永不释放，**12-02 起每次点 action 都 rc=1 且一行日志都不写**（死锁按钮），改为 mkdir+PID 锁；② `ksud sepolicy apply` 与 `mount.sh` 的失败现在会真报错（原来无条件写 applied）；③ HAL 重启后等 `wonder0` 再判定结果，并把 S互传 也加入 Doze 白名单（suspendGuard 是进程内对象，进程一死就废） |
 
 ---
 
